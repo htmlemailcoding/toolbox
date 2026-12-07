@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTA Button Image Generator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @font-face {
+  font-family: "HelveticaNeue-CondensedBold";
+  src: url("./bob.woff2")
+       format("woff2");
+  font-weight: 700;
+  font-style: normal;
+}
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #ffffff;
+            color: #0f172a;
+        }
+
+        /* Exact Bobcat CTA Button Styling */
+        .bobcat-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 20px;
+            background-color: #ff3b0b;
+            color: #ffffff;
+            font-family: "HelveticaNeue-CondensedBold", sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            text-transform: uppercase;
+            text-decoration: none;
+            white-space: nowrap;
+            border: none;
+            clip-path: polygon(
+                0 0,
+                calc(100% - 14px) 0,
+                100% 14px,
+                100% 100%,
+                14px 100%,
+                0 calc(100% - 14px)
+            );
+            transition: background-color 0.25s ease;
+        }
+
+        .bobcat-button:hover {
+            background-color: #d92e08;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-white">
+
+    <main class="w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-xl p-6 sm:p-8 flex flex-col gap-6">
+        
+        <!-- Header -->
+        <div class="text-center">
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">CTA Image Generator</h1>
+            <p class="text-sm text-slate-500 mt-1">Export high-resolution PNG buttons</p>
+        </div>
+
+        <!-- Button Live Preview Box -->
+        <div class="w-full bg-slate-50 border border-slate-200 rounded-xl p-8 flex items-center justify-center min-h-[160px]">
+            <a id="cta-preview" href="javascript:void(0)" class="bobcat-button select-none">
+                <span id="cta-text-content">SEE NEW LOADERS</span>
+            </a>
+        </div>
+
+        <!-- Inputs & Scale Selection -->
+        <div class="flex flex-col gap-4">
+            <!-- Text Input -->
+            <div>
+                <label for="input-text" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                    Button Text
+                </label>
+                <input 
+                    type="text" 
+                    id="input-text" 
+                    value="SEE NEW LOADERS" 
+                    class="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-base font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition shadow-sm"
+                    placeholder="Enter CTA text..."
+                >
+            </div>
+
+            <!-- Export Scale Selector -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                    Export Scale
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="scale-1x" data-scale="1" class="scale-btn py-2.5 px-4 text-sm font-bold rounded-lg border border-orange-600 bg-orange-600 text-white transition shadow-sm">
+                        1x Standard
+                    </button>
+                    <button id="scale-2x" data-scale="2" class="scale-btn py-2.5 px-4 text-sm font-bold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm">
+                        2x High Res
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Action Button -->
+        <button id="export-btn" class="w-full py-3.5 px-6 bg-slate-900 hover:bg-slate-800 text-white text-base font-bold rounded-xl shadow-lg transition active:scale-[0.99] flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            Export PNG Image
+        </button>
+
+    </main>
+
+    <!-- Hidden Canvas used for generating PNG -->
+    <canvas id="export-canvas" class="hidden"></canvas>
+
+    <!-- Simple Feedback Toast -->
+    <div id="toast" class="fixed bottom-6 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-lg shadow-lg opacity-0 translate-y-4 transition-all duration-300 pointer-events-none">
+        Image downloaded!
+    </div>
+
+    <script>
+        // DOM Elements & Initial State
+        const inputText = document.getElementById('input-text');
+        const ctaPreview = document.getElementById('cta-preview');
+        const ctaTextContent = document.getElementById('cta-text-content');
+        const scaleBtns = document.querySelectorAll('.scale-btn');
+        const exportBtn = document.getElementById('export-btn');
+        const exportCanvas = document.getElementById('export-canvas');
+        const toast = document.getElementById('toast');
+
+        let selectedScale = 1;
+
+        // Update Button Text Live
+        inputText.addEventListener('input', (e) => {
+            ctaTextContent.textContent = e.target.value.toUpperCase() || 'SEE NEW LOADERS';
+        });
+
+        // Handle Scale Buttons Selection
+        scaleBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                scaleBtns.forEach(b => {
+                    b.classList.remove('bg-orange-600', 'text-white', 'border-orange-600');
+                    b.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+                });
+                btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+                btn.classList.add('bg-orange-600', 'text-white', 'border-orange-600');
+                selectedScale = parseInt(btn.dataset.scale);
+            });
+        });
+
+        // Export PNG Image Generator
+        exportBtn.addEventListener('click', () => {
+            const rect = ctaPreview.getBoundingClientRect();
+            const scale = selectedScale;
+
+            // Set canvas size based on button dimensions and scale multiplier
+            const width = Math.ceil(rect.width * scale);
+            const height = Math.ceil(rect.height * scale);
+
+            exportCanvas.width = width;
+            exportCanvas.height = height;
+
+            const ctx = exportCanvas.getContext('2d');
+            ctx.clearRect(0, 0, width, height);
+
+            const chamfer = 14 * scale;
+            const textToRender = (inputText.value || 'SEE NEW LOADERS').toUpperCase();
+
+            // Draw Angled Corner Cut Polygon (Bobcat clip-path match)
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(width - chamfer, 0);
+            ctx.lineTo(width, chamfer);
+            ctx.lineTo(width, height);
+            ctx.lineTo(chamfer, height);
+            ctx.lineTo(0, height - chamfer);
+            ctx.closePath();
+
+            // Fill Button Color
+            ctx.fillStyle = '#ff3b0b';
+            ctx.fill();
+
+            // Configure Text Styling
+            const fontSize = 20 * scale;
+            ctx.font = `700 ${fontSize}px "HelveticaNeue-CondensedBold", "Impact", "Oswald", sans-serif`;
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Draw Centered Text
+            ctx.fillText(textToRender, width / 2, height / 2);
+
+            // Trigger Image Download
+            const dataUrl = exportCanvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            const filename = textToRender.toLowerCase().replace(/[^a-z0-9]/g, '-').slice(0, 20) || 'cta';
+            
+            link.download = `${filename}-${scale}x.png`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // Show Toast Notification
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2500);
+        });
+    </script>
+</body>
+</html>
